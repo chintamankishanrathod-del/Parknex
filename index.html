@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>PARKNEX | Smart Parking Finder</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ font-family:Arial,sans-serif;
+ background:#f3f7fc;
+ color:#172b46;
+}
+
+header{
+ background:#102b50;
+ color:white;
+ padding:19px 6%;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+
+.logo{
+ font-size:27px;
+ font-weight:800;
+ letter-spacing:1px;
+}
+
+.logo span{color:#36c5e8}
+
+.header-tag{
+ font-size:13px;
+ color:#d4e6f8;
+}
+
+.hero{
+ background:linear-gradient(125deg,#102b50,#0879c9);
+ color:white;
+ text-align:center;
+ padding:52px 18px;
+}
+
+.hero h1{
+ font-size:36px;
+ margin-bottom:12px;
+}
+
+.hero p{
+ color:#d8e9fa;
+ font-size:16px;
+}
+
+.container{
+ max-width:1200px;
+ margin:28px auto;
+ padding:0 18px;
+}
+
+.search-panel{
+ background:white;
+ padding:23px;
+ border-radius:16px;
+ box-shadow:0 8px 30px #153c6410;
+}
+
+.search-panel h2{
+ margin-bottom:17px;
+ color:#102b50;
+ font-size:21px;
+}
+
+.search-row{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+}
+
+input,select{
+ flex:1;
+ min-width:170px;
+ padding:15px;
+ border:1px solid #d6e1ed;
+ border-radius:9px;
+ font-size:15px;
+ outline:none;
+}
+
+input:focus,select:focus{
+ border-color:#0879d1;
+}
+
+button{
+ border:0;
+ padding:14px 19px;
+ border-radius:9px;
+ background:#0879d1;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+ font-size:14px;
+}
+
+button:hover{opacity:.9}
+
+.gps-button{background:#102b50}
+.maps-button{background:#168451}
+.secondary-button{background:#e8f2fc;color:#075ca8}
+
+.status{
+ margin-top:15px;
+ font-size:14px;
+ color:#52677e;
+ min-height:20px;
+}
+
+.content{
+ display:grid;
+ grid-template-columns:0.9fr 1.3fr;
+ gap:19px;
+ margin-top:22px;
+}
+
+.panel{
+ background:white;
+ padding:19px;
+ border-radius:15px;
+ box-shadow:0 7px 25px #153c640c;
+ min-width:0;
+}
+
+.panel h2{
+ font-size:19px;
+ color:#102b50;
+ margin-bottom:16px;
+}
+
+#map{
+ height:500px;
+ border-radius:12px;
+ z-index:1;
+}
+
+.results{
+ max-height:490px;
+ overflow-y:auto;
+}
+
+.spot{
+ border:1px solid #e0e9f2;
+ padding:15px;
+ border-radius:11px;
+ margin-bottom:12px;
+}
+
+.spot h3{
+ font-size:16px;
+ margin-bottom:9px;
+ color:#153b63;
+}
+
+.spot p{
+ color:#63758a;
+ font-size:13px;
+ margin:6px 0;
+ line-height:1.5;
+}
+
+.spot-actions{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-top:12px;
+}
+
+.spot-actions button{
+ padding:10px 12px;
+ font-size:12px;
+}
+
+.empty{
+ color:#64758a;
+ line-height:1.7;
+ font-size:14px;
+}
+
+.notice{
+ margin-top:15px;
+ padding:13px;
+ background:#fff8e9;
+ border:1px solid #f5dfac;
+ border-radius:10px;
+ color:#795b20;
+ font-size:13px;
+ line-height:1.6;
+}
+
+footer{
+ text-align:center;
+ padding:25px;
+ font-size:13px;
+ color:#718198;
+}
+
+@media(max-width:780px){
+ header{padding:17px 5%}
+ .hero{padding:40px 17px}
+ .hero h1{font-size:27px}
+ .content{grid-template-columns:1fr}
+ .search-row{flex-direction:column}
+ input,select,.search-row button{width:100%}
+ #map{height:360px}
+ .results{max-height:none}
+ .header-tag{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">PARK<span>NEX</span></div>
+ <div class="header-tag">SMART PARKING FINDER · NAGPUR</div>
+</header>
+
+<section class="hero">
+ <h1>Find Parking. Skip The Search.</h1>
+ <p>Discover mapped parking locations around your destination.</p>
+</section>
+
+<main class="container">
+
+ <section class="search-panel">
+  <h2>Find Your Parking Space</h2>
+
+  <div class="search-row">
+   <input id="location"
+   type="text"
+   placeholder="Enter area, landmark or address in Nagpur">
+
+   <button id="searchBtn" onclick="searchLocation()">
+    Search Location
+   </button>
+
+   <button class="gps-button" id="gpsBtn" onclick="useGPS()">
+    ◎ Use My Location
+   </button>
+  </div>
+
+  <div class="search-row" style="margin-top:12px">
+   <select id="radius">
+    <option value="1000">Within 1 km</option>
+    <option value="2000" selected>Within 2 km</option>
+    <option value="3000">Within 3 km</option>
+    <option value="5000">Within 5 km</option>
+   </select>
+
+   <button onclick="findParking()">
+    Find Nearby Parking
+   </button>
+  </div>
+
+  <div class="status" id="status">
+   Search an area or use your live location to begin.
+  </div>
+ </section>
+
+ <section class="content">
+
+  <div class="panel">
+   <h2>Nearby Parking</h2>
+
+   <div class="results" id="results">
+    <p class="empty">
+     Your nearby mapped parking locations will appear here.
+    </p>
+   </div>
+
+   <div class="notice">
+    Parking information depends on mapped data.
+    Actual space availability and permission to park are not
+    live-verified.
+   </div>
+  </div>
+
+  <div class="panel">
+   <h2>Explore Parking Map</h2>
+   <div id="map"></div>
+  </div>
+
+ </section>
+
+</main>
+
+<footer>
+ PARKNEX · Smart City Parking Discovery
+ <br>Map data © OpenStreetMap contributors
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map("map").setView([21.1458,79.0882],13);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+ maxZoom:19,
+ attribution:"© OpenStreetMap contributors"
+}).addTo(map);
+
+let currentLat=null;
+let currentLon=null;
+let markers=[];
+let userMarker=null;
+
+const statusBox=document.getElementById("status");
+const resultsBox=document.getElementById("results");
+
+function setStatus(message){
+ statusBox.textContent=message;
+}
+
+function clearParkingMarkers(){
+ markers.forEach(marker=>map.removeLayer(marker));
+ markers=[];
+}
+
+function mapsSearchURL(){
+ return "https://www.google.com/maps/search/?api=1&query="
+ + encodeURIComponent("parking near "+currentLat+","+currentLon);
+}
+
+function showFallback(message){
+ resultsBox.innerHTML="";
+
+ const card=document.createElement("div");
+ card.className="spot";
+
+ const heading=document.createElement("h3");
+ heading.textContent="Explore Nearby Parking";
+
+ const paragraph=document.createElement("p");
+ paragraph.textContent=message;
+
+ const button=document.createElement("button");
+ button.className="maps-button";
+ button.textContent="Search Parking on Google Maps";
+ button.onclick=()=>{
+  window.open(mapsSearchURL(),"_blank","noopener");
+ };
+
+ card.append(heading,paragraph,button);
+ resultsBox.appendChild(card);
+
+ setStatus("Use Google Maps to explore parking around your selected location.");
+}
+
+function selectLocation(lat,lon,name){
+ currentLat=lat;
+ currentLon=lon;
+
+ clearParkingMarkers();
+
+ if(userMarker){
+  map.removeLayer(userMarker);
+ }
+
+ userMarker=L.marker([lat,lon]).addTo(map);
+ userMarker.bindPopup("<b>Your selected location</b>");
+
+ map.setView([lat,lon],15);
+
+ setStatus("Location selected: "+name);
+ findParking();
+}
+
+async function searchLocation(){
+ const query=document.getElementById("location").value.trim();
+
+ if(!query){
+  setStatus("Please enter an area or address.");
+  return;
+ }
+
+ setStatus("Finding your location...");
+
+ const button=document.getElementById("searchBtn");
+ button.disabled=true;
+
+ try{
+  const response=await fetch(
+   "/api/geocode?q="+encodeURIComponent(query)
+  );
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "Location not found");
+  }
+
+  selectLocation(data.lat,data.lon,query);
+
+ }catch(error){
+  setStatus(error.message);
+ }finally{
+  button.disabled=false;
+ }
+}
+
+function useGPS(){
+ if(!navigator.geolocation){
+  setStatus("GPS is not supported by this browser.");
+  return;
+ }
+
+ setStatus("Getting your live location...");
+
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   selectLocation(
+    position.coords.latitude,
+    position.coords.longitude,
+    "Live location"
+   );
+  },
+  ()=>{
+   setStatus("Location permission denied or GPS unavailable. Allow location access and retry.");
+  },
+  {
+   enableHighAccuracy:true,
+   timeout:20000,
+   maximumAge:0
+  }
+ );
+}
+
+async function findParking(){
+ if(currentLat===null || currentLon===null){
+  setStatus("First search a location or use GPS.");
+  return;
+ }
+
+ const radius=document.getElementById("radius").value;
+
+ setStatus("Searching nearby mapped parking...");
+ resultsBox.innerHTML=
+  '<p class="empty">Please wait while we search nearby parking...</p>';
+
+ try{
+  const response=await fetch(
+   `/api/parking?lat=${currentLat}&lon=${currentLon}&radius=${radius}`
+  );
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "Parking search failed");
+  }
+
+  clearParkingMarkers();
+
+  if(userMarker){
+   userMarker.addTo(map);
+  }
+
+  if(!data.parking || data.parking.length===0){
+   showFallback(
+    "No mapped parking records were found nearby, or the parking data service is unavailable."
+   );
+   return;
+  }
+
+  resultsBox.innerHTML="";
+
+  const group=[];
+
+  data.parking.forEach((spot,index)=>{
+   const marker=L.marker([spot.lat,spot.lon]).addTo(map);
+
+   marker.bindPopup(
+    "<b>"+safeText(spot.name)+"</b><br>"+
+    spot.distance+" km away"
+   );
+
+   markers.push(marker);
+   group.push(marker);
+
+   const card=document.createElement("div");
+   card.className="spot";
+
+   const heading=document.createElement("h3");
+   heading.textContent=(index+1)+". "+spot.name;
+
+   const distance=document.createElement("p");
+   distance.textContent="Distance: "+spot.distance+" km";
+
+   const access=document.createElement("p");
+   access.textContent="Access: "+spot.access;
+
+   const type=document.createElement("p");
+   type.textContent="Parking type: "+spot.parking_type;
+
+   const fee=document.createElement("p");
+   fee.textContent="Fee information: "+spot.fee;
+
+   const actions=document.createElement("div");
+   actions.className="spot-actions";
+
+   const viewButton=document.createElement("button");
+   viewButton.className="secondary-button";
+   viewButton.textContent="View on Map";
+   viewButton.onclick=()=>{
+    map.setView([spot.lat,spot.lon],17);
+    marker.openPopup();
+   };
+
+   const directionButton=document.createElement("button");
+   directionButton.textContent="Get Directions";
+   directionButton.onclick=()=>{
+    const url=
+     "https://www.google.com/maps/dir/?api=1"+
+     "&destination="+spot.lat+","+spot.lon+
+     "&travelmode=driving";
+
+    window.open(url,"_blank","noopener");
+   };
+
+   actions.append(viewButton,directionButton);
+   card.append(heading,distance,access,type,fee,actions);
+   resultsBox.appendChild(card);
+  });
+
+  if(group.length){
+   const bounds=L.featureGroup(group).getBounds();
+   if(userMarker) bounds.extend(userMarker.getLatLng());
+   map.fitBounds(bounds.pad(0.15));
+  }
+
+  setStatus(
+   data.count+" mapped parking location(s) found. "+
+   "Availability is not live-verified."
+  );
+
+ }catch(error){
+  showFallback(
+   "Our parking data service is temporarily unavailable. Search nearby parking on Google Maps."
+  );
+ }
+}
+
+function safeText(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[char]));
+}
+
+document.getElementById("location").addEventListener("keydown",event=>{
+ if(event.key==="Enter"){
+  searchLocation();
+ }
+});
+</script>
+
+</body>
+</html>
